@@ -8,7 +8,10 @@ import json
 from fastapi.middleware.cors import CORSMiddleware
 from core.audit.audit import AuditProcess
 from core.notification.router import router as notification_router
+from core.common.logs import setup_logging, LogRequestMiddleware
 
+
+setup_logging()
 
 app = FastAPI(title="FastAPI Project - DHIS2_AUDIT_VISION", version="1.0.0")
 
@@ -19,6 +22,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Log every request (INFO access line; full headers/body at DEBUG level).
+app.add_middleware(LogRequestMiddleware)
 
 app.include_router(audit_router, prefix="/api/audits", tags=["Audits"])
 app.include_router(audit_object_router, prefix="/api/auditObjects", tags=["Audit Objects"])

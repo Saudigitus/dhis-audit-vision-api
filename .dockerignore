@@ -11,5 +11,8 @@ __pycache__
 .idea
 .vscode
 logs
-data
+# Ship config assets the app reads at runtime, but exclude runtime state.
+data/*
+!data/klass_resouce_mapping.json
+!data/notification_email.html
 test.db

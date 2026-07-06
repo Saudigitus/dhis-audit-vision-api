@@ -5,6 +5,7 @@ from core.common.utils import make_request, generate_headers
 from core.common.constants import request_methods
 from dotenv import load_dotenv
 from core.common.constants import constants, request_methods
+from core.common.logs import get_logger, log_exception
 import json
 import requests
 
@@ -16,6 +17,8 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 load_dotenv()
 
 os.makedirs("logs", exist_ok=True)
+
+logger = get_logger(__name__)
 
 
 DATA_BASE_DIR = os.getenv("DATA_BASE_DIR", "./data")
@@ -57,7 +60,7 @@ def get_audit_sql_view_data(server: dict, view_id: str, since: str, offset_hours
         if not result:
             result = response  # capture full structure on first page
 
-        print(f"Total pages = {response.get('pager', {}).get('pageCount', 1)} - Fetched page {page} with {len(response.get('listGrid', {}).get('rows', []))} rows")
+        logger.debug("Total pages = %s - Fetched page %s with %s rows", response.get('pager', {}).get('pageCount', 1), page, len(response.get('listGrid', {}).get('rows', [])))
 
         all_rows.extend(response.get("listGrid", {}).get("rows", []))
 
@@ -80,16 +83,16 @@ def get_audit_sql_view_data(server: dict, view_id: str, since: str, offset_hours
 def get_resouce_object_data(server: dict, resource: str, resource_id: str) -> dict:
     try:
         url = f"{server.get('url')}/api/{resource}/{resource_id}.json?fields=*"
-        print(f"Fetching data from URL: {url}")
+        logger.debug("Fetching data from URL: %s", url)
         headers = generate_headers(server=server)
         response = requests.get(url, headers=headers, verify=False)
         if response.status_code == 404:
-            print(f"Resource not found at URL: {url}")
+            logger.warning("Resource not found at URL: %s", url)
             return {}
         response.raise_for_status()
         return response.json()
     except requests.exceptions.RequestException as e:
-        print(f"Error fetching resource data: {e}")
+        log_exception(logger, f"Error fetching resource data: {e}")
         raise e
 
 
@@ -99,7 +102,7 @@ def get_resources_mapping() -> dict:
             mapping = json.load(f)
         return mapping
     except Exception as e:
-        print(f"Error loading resource mapping: {e}")
+        log_exception(logger, f"Error loading resource mapping: {e}")
         raise e
 
 
@@ -149,7 +152,7 @@ def get_program_dependants(server: dict, program_id: str) -> dict:
         all_ids = extract_all_ids(program)
         return all_ids
     except Exception as e:
-        print(f"Error fetching program dependants: {e}")
+        log_exception(logger, f"Error fetching program dependants: {e}")
         raise e
 
 
@@ -159,5 +162,5 @@ def get_dataset_dependants(server: dict, dataset_id: str) -> dict:
         all_ids = extract_all_ids(dataset)
         return all_ids
     except Exception as e:
-        print(f"Error fetching dataset dependants: {e}")
+        log_exception(logger, f"Error fetching dataset dependants: {e}")
         raise e

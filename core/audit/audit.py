@@ -6,10 +6,13 @@ from core.utils.utils import get_since, save_since, format_timestamp
 from core.common.constants import constants
 from core.audit.audit_helpers import save_audit_json
 from core.db.session import SessionLocal
+from core.common.logs import get_logger, log_exception, log_separator
 
 
 db = SessionLocal()
 load_dotenv()
+
+logger = get_logger(__name__)
 
 
 SERVER_DHIS2_URL = os.getenv("SERVER_DHIS2_URL", "https://play.im.dhis2.org/stable-2-41-8")
@@ -24,7 +27,8 @@ class AuditProcess:
         pass
 
     def run(self):
-        print("Running the audit process...")
+        log_separator("AUDIT RUN")
+        logger.info("Running the audit process...")
         os.makedirs(DATA_BASE_DIR, exist_ok=True)
 
         try:
@@ -39,13 +43,14 @@ class AuditProcess:
 
             save_audit_json(db=db, payload=audit_data)
             save_since()
-            print("Audit process completed successfully.")
+            logger.info("Audit process completed successfully.")
         except Exception as e:
-            print(f"Error during audit process: {e}")
+            log_exception(logger, f"Error during audit process: {e}")
             raise e
 
     def automatic_run(self, sql_view_id: str, resource_uid: str = None, created_at: str = None, offset_hours: int = OFFSET_HOURS):
-        print("Running the automatic audit process...")
+        log_separator("AUTOMATIC AUDIT RUN")
+        logger.info("Running the automatic audit process...")
         os.makedirs(DATA_BASE_DIR, exist_ok=True)
 
         try:
@@ -63,7 +68,7 @@ class AuditProcess:
 
             save_audit_json(db=db, payload=audit_data)
             save_since()
-            print("Automatic audit process completed successfully.")
+            logger.info("Automatic audit process completed successfully.")
         except Exception as e:
-            print(f"Error during automatic audit process: {e}")
+            log_exception(logger, f"Error during automatic audit process: {e}")
             raise e

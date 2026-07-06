@@ -6,19 +6,20 @@ from core.auth.schemas import UserCreate, UserRead, UserUpdate, TokenResponse
 from core.auth.security import verify_password, create_access_token
 from core.auth.dependencies import get_current_user, require_superuser
 from core.auth.models import User
+from core.common.logs import get_logger
 import core.auth.crud as user_crud
 
 router = APIRouter()
+
+logger = get_logger(__name__)
 
 # --- Login ---
 
 @router.post("/login", response_model=TokenResponse)
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     user = user_crud.get_by_username(db, form_data.username)
-    print("PLAIN:", form_data.password)
-    print("HASHED:", user.hashed_password)
-    print("VERIFY:", verify_password(form_data.password, user.hashed_password))
     if not user or not verify_password(form_data.password, user.hashed_password):
+        logger.debug("Failed login attempt for username: %s", form_data.username)
         raise HTTPException(status_code=401, detail="Invalid credentials")
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Inactive user")

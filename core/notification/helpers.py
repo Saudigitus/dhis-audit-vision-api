@@ -3,6 +3,10 @@ from email.message import EmailMessage
 from typing import Dict, Any
 from core.notification.models import NotificationConfig
 from core.config import settings
+from core.common.logs import get_logger, log_exception
+
+
+logger = get_logger(__name__)
 
 
 def _render_message(template: str, context: dict) -> str:
@@ -35,8 +39,7 @@ def send_notification_email(config: NotificationConfig, context: Dict[str, Any])
             server.login(settings.EMAIL_HOST_USER, settings.EMAIL_HOST_PASSWORD)
             all_recipients = to_emails + cc_emails + bcc_emails
             server.send_message(msg, to_addrs=all_recipients)
-        print("Email enviado com sucesso")
+        logger.info("Email enviado com sucesso")
     except Exception as e:
-        print("Erro ao enviar email:")
-        print(str(e))
+        log_exception(logger, f"Erro ao enviar email: {e}")
         raise

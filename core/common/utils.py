@@ -4,12 +4,15 @@ import requests
 import isodate
 from sqlalchemy.orm import Session
 from core.db.session import SessionLocal
+from core.common.logs import get_logger, log_exception
 
 import urllib3
 # Desabilita apenas o aviso de certificado não verificado
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 db = SessionLocal()
+
+logger = get_logger(__name__)
 
 
 def make_hash(list: list, key: str) -> dict:
@@ -37,7 +40,7 @@ def make_request(url: str, method: str = request_methods.GET, headers: dict = No
         return None
 
     except Exception as e:
-        print(f"Error during request: {e}")
+        log_exception(logger, f"Error during request: {e}")
         raise e
 
 

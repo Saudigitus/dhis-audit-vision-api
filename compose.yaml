@@ -9,6 +9,13 @@ services:
       DB_PORT: 5432
       DATA_BASE_DIR: /app/data
       CONTROL_FILE_PATH: /app/data/control_file.json
+    command:
+      - sh
+      - -c
+      - |
+        alembic upgrade head &&
+        python commands.py seed-superuser &&
+        uvicorn core.main:app --host 0.0.0.0 --port 8000
     ports:
       - "${PORT:-8000}:8000"
     volumes:
@@ -17,6 +24,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
     restart: unless-stopped
 
   db:
