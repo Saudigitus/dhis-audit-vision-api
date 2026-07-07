@@ -13,6 +13,7 @@ from core.notification.models import NotificationConfig
 from sqlalchemy import select
 from core.notification.helpers import send_notification_email
 from core.config import settings
+from core.common.debug import debug_log
 
 SERVER_DHIS2_URL = settings.SERVER_DHIS2_URL
 SERVER_DHIS2_AUTH = settings.SERVER_DHIS2_AUTH
@@ -79,6 +80,7 @@ def save_audit_json(db: Session, payload: Dict,  batch_size: int = BATCH_SIZE) -
     rows = payload["listGrid"]["rows"]
 
     total, success, failed = len(rows), 0, 0
+    debug_log("SAVE AUDIT", f"Saving {total} audit row(s) in batches of {batch_size}")
 
     for chunk in chunk_list(rows, batch_size):
         batch_objects = []
@@ -98,15 +100,16 @@ def save_audit_json(db: Session, payload: Dict,  batch_size: int = BATCH_SIZE) -
                 db.commit()
                 send_audit_notification(db, batch_objects)
                 success += len(batch_objects)
+                debug_log("SAVE AUDIT", f"Committed batch of {len(batch_objects)} audit(s)")
         except SQLAlchemyError as e:
             db.rollback()
             failed += len(batch_objects)
-            print("Database error:", str(e))
+            debug_log("SAVE AUDIT", f"Database error: {e}", level="ERROR", exc=e)
             if hasattr(e, "orig"):
-                print("DB driver error:", e.orig)
+                debug_log("SAVE AUDIT", f"DB driver error: {e.orig}", level="ERROR")
             raise e
 
-    print(f"Finished saving audits. Total: {total}, Success: {success}, Failed: {failed}")
+    debug_log("SAVE AUDIT", f"Finished saving audits. Total: {total}, Success: {success}, Failed: {failed}")
 
     return {
         "total": total,
@@ -117,7 +120,7 @@ def save_audit_json(db: Session, payload: Dict,  batch_size: int = BATCH_SIZE) -
 
 def create_audit_objects_from_audit(audits: list[Audit]) -> List[AuditObject]:
     """Create AuditObject models from an Audit model"""
-    print("Creating AuditObjects from Audits...")
+    debug_log("AUDIT OBJECTS", f"Creating AuditObjects from {len(audits)} audit(s)...")
     mapping = get_resources_mapping()
 
     try:
@@ -150,9 +153,10 @@ def create_audit_objects_from_audit(audits: list[Audit]) -> List[AuditObject]:
                     auditType=audit.auditType,
                 )
                 audit_objects.append(audit_object)
+        debug_log("AUDIT OBJECTS", f"Created {len(audit_objects)} AuditObject(s)")
         return audit_objects
     except Exception as e:
-        print("Error creating AuditObjects")
+        debug_log("AUDIT OBJECTS", f"Error creating AuditObjects: {e}", level="ERROR", exc=e)
         raise e
 
 
@@ -164,21 +168,22 @@ def save_audit_objects(db: Session, audit_objects: List[AuditObject], batch_size
 
     total, success, failed = len(audit_objects), 0, 0
 
+    debug_log("SAVE AUDIT OBJECTS", f"Saving {total} AuditObject(s) in batches of {batch_size}")
     for chunk in chunk_list(audit_objects, batch_size):
         try:
             db.bulk_save_objects(chunk)
             db.commit()
-            print(f"Saved batch of {len(chunk)} AuditObjects")
+            debug_log("SAVE AUDIT OBJECTS", f"Saved batch of {len(chunk)} AuditObjects")
             success += len(chunk)
 
         except SQLAlchemyError as e:
             db.rollback()
             failed += len(chunk)
-            print("Database error:", str(e))
+            debug_log("SAVE AUDIT OBJECTS", f"Database error: {e}", level="ERROR", exc=e)
             if hasattr(e, "orig"):
-                print("DB driver error:", e.orig)
+                debug_log("SAVE AUDIT OBJECTS", f"DB driver error: {e.orig}", level="ERROR")
             raise e
-    print(f"Finished saving AuditObjects. Total: {total}, Success: {success}, Failed: {failed}")
+    debug_log("SAVE AUDIT OBJECTS", f"Finished saving AuditObjects. Total: {total}, Success: {success}, Failed: {failed}")
     return {
         "total": total,
         "success": success,
@@ -188,7 +193,7 @@ def save_audit_objects(db: Session, audit_objects: List[AuditObject], batch_size
 
 def send_audit_notification(db: Session, audits: List[Audit]):
     """Send notification based on audit data"""
-    print("Checking for notifications to send based on audits...")
+    debug_log("NOTIFICATION", f"Checking {len(audits)} audit(s) for notifications to send...")
     for audit in audits:
         context = {
             "object": audit.uid,
@@ -204,7 +209,8 @@ def send_audit_notification(db: Session, audits: List[Audit]):
 
         config = db.execute(query).scalar_one_or_none()
 
-        print(f"Found notification config: {config} for audit {audit.id}")
+        debug_log("NOTIFICATION", f"Found notification config: {config} for audit {audit.id}")
 
         if config:
+            debug_log("NOTIFICATION", f"Sending notification email for audit {audit.id} (action={context['action']})")
             send_notification_email(config=config, context=context)

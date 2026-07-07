@@ -9,6 +9,7 @@ import re
 from datetime import datetime, timezone
 from core.common.config import get_dhis2_tls_verify
 from core.config import settings
+from core.common.debug import debug_log
 
 
 Path("logs").mkdir(exist_ok=True)
@@ -143,7 +144,11 @@ def get_audit_sql_view_data(server: dict, view_id: str, since: str, offset_hours
         if not result:
             result = response  # capture full structure on first page
 
-        print(f"Total pages = {response.get('pager', {}).get('pageCount', 1)} - Fetched page {page} with {len(response.get('listGrid', {}).get('rows', []))} rows")
+        debug_log(
+            "SQL VIEW",
+            f"Total pages = {response.get('pager', {}).get('pageCount', 1)} - "
+            f"Fetched page {page} with {len(response.get('listGrid', {}).get('rows', []))} rows",
+        )
 
         all_rows.extend(response.get("listGrid", {}).get("rows", []))
 
@@ -195,6 +200,7 @@ def get_resource_objects_data(
 
     headers = generate_headers(server=server)
     url = f"{server.get('url')}/api/{resource}.json"
+    debug_log("RESOURCE FETCH", f"Fetching {len(unique_ids)} '{resource}' object(s) in batch")
     try:
         response = requests.get(
             url,
@@ -230,10 +236,12 @@ def get_resources_mapping() -> dict:
         except json.JSONDecodeError as e:
             raise ValueError(f"Resource mapping file is invalid JSON: {mapping_path}") from e
 
-    print(
+    debug_log(
+        "RESOURCE MAPPING",
         "Resource mapping file not found. "
         f"Checked: {', '.join(str(path) for path in _resource_mapping_paths())}. "
-        "Using built-in DHIS2 mapping."
+        "Using built-in DHIS2 mapping.",
+        level="WARNING",
     )
     return DEFAULT_RESOURCE_MAPPING
 
@@ -294,19 +302,23 @@ def get_dhis2_dataset(server: dict, dataset_id: str) -> dict:
 
 def get_program_dependants(server: dict, program_id: str) -> dict:
     try:
+        debug_log("DEPENDANTS", f"Fetching program dependants for program_id={program_id}")
         program = get_dhis2_program(server, program_id)
         all_ids = extract_all_ids(program)
+        debug_log("DEPENDANTS", f"Found {len(all_ids)} dependant id(s) for program_id={program_id}")
         return all_ids
     except Exception as e:
-        print(f"Error fetching program dependants: {e}")
+        debug_log("DEPENDANTS", f"Error fetching program dependants: {e}", level="ERROR", exc=e)
         raise e
 
 
 def get_dataset_dependants(server: dict, dataset_id: str) -> dict:
     try:
+        debug_log("DEPENDANTS", f"Fetching dataset dependants for dataset_id={dataset_id}")
         dataset = get_dhis2_dataset(server, dataset_id)
         all_ids = extract_all_ids(dataset)
+        debug_log("DEPENDANTS", f"Found {len(all_ids)} dependant id(s) for dataset_id={dataset_id}")
         return all_ids
     except Exception as e:
-        print(f"Error fetching dataset dependants: {e}")
+        debug_log("DEPENDANTS", f"Error fetching dataset dependants: {e}", level="ERROR", exc=e)
         raise e
