@@ -13,6 +13,7 @@ from core.common.enums.metadata_type import MetadataType
 from core.config import settings
 from core.dhis2.dhis2_helpers import get_dataset_dependants, get_program_dependants
 from core.models.models import Audit
+from core.common.debug import debug_log
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +27,7 @@ def extract_resource_uid_from_event_path(path: str) -> str:
 
 def process_dhis2_event(resource_uid: str, created_at: datetime) -> None:
     created_at_text = created_at.strftime("%Y-%m-%d %H:%M:%S.%f")
+    debug_log("WEBHOOK", f"Processing DHIS2 event (resource_uid={resource_uid}, created_at={created_at_text})")
     audit_process = AuditProcess()
     audit_process.automatic_run(settings.RETRIEVE_SQL_VIEW_ID, resource_uid, created_at_text)
 
@@ -33,7 +35,9 @@ def process_dhis2_event(resource_uid: str, created_at: datetime) -> None:
 def process_dhis2_event_safe(resource_uid: str, created_at: datetime) -> None:
     try:
         process_dhis2_event(resource_uid, created_at)
-    except Exception:
+        debug_log("WEBHOOK", f"Finished processing DHIS2 event for resource_uid={resource_uid}")
+    except Exception as exc:
+        debug_log("WEBHOOK", f"Error processing DHIS2 event webhook for resource_uid={resource_uid}", level="ERROR", exc=exc)
         logger.exception("Error processing DHIS2 event webhook in background")
 
 
@@ -69,8 +73,10 @@ def get_latest_audits_for_metadata(
     page: int,
     page_size: int,
 ) -> dict:
+    debug_log("METADATA AUDIT", f"Fetching latest audits for {metadata_type.value} id={metadata_id} (page={page}, pageSize={page_size})")
     ids = get_related_metadata_ids(metadata_id, metadata_type)
     if not ids:
+        debug_log("METADATA AUDIT", f"No related ids found for {metadata_type.value} id={metadata_id}")
         return {"page": page, "pageSize": page_size, "total": 0, "data": []}
 
     subquery = (

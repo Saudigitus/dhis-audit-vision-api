@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     DB_USER: str
     DB_PASSWORD: str
     ENVIRONMENT: str = "development"
+    DEBUG: bool = False
     host: str
     port: int
     CORS_ALLOW_ORIGINS: str = ""

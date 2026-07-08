@@ -14,6 +14,8 @@ from core.auth.dependencies import require_superuser
 from core.auth.models import User
 from pathlib import Path
 from core.config import settings
+from core.common.debug import debug_log
+from core.common.logs import LogRequestMiddleware
 
 
 LOG_NAME_PATTERN = re.compile(r"^[A-Za-z0-9_-]+(?:\.txt|\.log)?$")
@@ -28,6 +30,9 @@ app = FastAPI(
     redoc_url=None if is_production else "/redoc",
     openapi_url=None if is_production else "/openapi.json",
 )
+
+# Logs every incoming request/response when DEBUG=true; a no-op otherwise.
+app.add_middleware(LogRequestMiddleware)
 
 cors_origins = settings.cors_allow_origins
 if "*" in cors_origins:
@@ -125,6 +130,8 @@ def get_log(log: str, _: User = Depends(require_superuser)):
 
 @app.post("/api/runAudit")
 def run_audit_manualy(_: User = Depends(require_superuser)):
+    debug_log("API", "Manual audit run triggered via /api/runAudit")
     audit_process = AuditProcess()
     audit_process.run()
+    debug_log("API", "Manual audit run finished")
     return {"message": "Audit process completed successfully."}

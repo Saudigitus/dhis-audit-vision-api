@@ -54,3 +54,4 @@ logs/
 test.db
 
 /data
+/docs

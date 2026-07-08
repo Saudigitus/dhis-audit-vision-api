@@ -1,37 +1,63 @@
 from core.common.constants import constants, request_methods
 import json
+import time
 import requests
 import isodate
 from core.common.config import get_dhis2_tls_verify
+from core.common.debug import debug_log
 
 
 def make_hash(list: list, key: str) -> dict:
     return {item[key]: item for item in list}
 
 
+def _format_size(num_bytes: int) -> str:
+    if num_bytes >= 1_048_576:
+        return f"{num_bytes / 1_048_576:.1f}MB"
+    if num_bytes >= 1024:
+        return f"{num_bytes / 1024:.1f}KB"
+    return f"{num_bytes}B"
+
+
+def _log_response(method: str, url: str, response: requests.Response, started: float) -> None:
+    elapsed_ms = (time.perf_counter() - started) * 1000
+    debug_log(
+        "HTTP RESPONSE",
+        f"{method} {url} -> {response.status_code} {response.reason}",
+        elapsed=f"{elapsed_ms:.0f}ms",
+        size=_format_size(len(response.content or b"")),
+    )
+
+
 def make_request(url: str, method: str = request_methods.GET, headers: dict = None, payload: dict = None, params=None) -> dict:
     try:
         verify = get_dhis2_tls_verify()
+        debug_log("HTTP REQUEST", f"{method} {url}", params=params)
+        started = time.perf_counter()
 
         if method == request_methods.POST:
             response = requests.post(url, headers=headers, data=json.dumps(payload), params=params, verify=verify)
             _raise_for_status_with_body(response)
+            _log_response(method, url, response, started)
             return response.json()
 
         if method == request_methods.GET:
             response = requests.get(url, headers=headers, params=params, verify=verify)
             _raise_for_status_with_body(response)
+            _log_response(method, url, response, started)
             return response.json()
 
         if method == request_methods.PUT:
             response = requests.put(url, headers=headers, data=json.dumps(payload), params=params, verify=verify)
             _raise_for_status_with_body(response)
+            _log_response(method, url, response, started)
             return response.json()
 
+        debug_log("HTTP REQUEST", f"Unsupported method '{method}' for {url}", level="WARNING")
         return None
 
     except Exception as e:
-        print(f"Error during request: {e}")
+        debug_log("HTTP REQUEST", f"Error during request to {url}: {e}", level="ERROR", exc=e)
         raise e
 
 
