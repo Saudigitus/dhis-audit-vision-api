@@ -44,6 +44,9 @@ htmlcov/
 # macOS
 .DS_Store
 
+# R session history
+.Rhistory
+
 # Windows
 Thumbs.db
 ehthumbs.db

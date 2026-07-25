@@ -19,7 +19,7 @@ SERVER_DHIS2_URL=http://localhost:8080
 
 **EventHook URL in DHIS2**:
 ```
-http://localhost:8000/api/webhooks/dhis2/event
+http://localhost:8005/api/webhooks/dhis2/event
 ```
 
 ---
@@ -86,8 +86,8 @@ For quick testing, use scenario 3:
 ```bash
 cd docker/scenario-3-dev-docker-compose
 docker compose --env-file ../../.env up --build -d
-docker compose --env-file ../../.env exec api alembic upgrade head
-docker compose --env-file ../../.env exec api python commands.py seed-superuser
+docker compose --env-file ../../.env exec audit-api alembic upgrade head
+docker compose --env-file ../../.env exec audit-api python commands.py seed-superuser
 ```
 
-The API will be available at `http://localhost:8000` and DHIS2 at `http://localhost:8080`.
+The API will be available at `http://localhost:8005` and DHIS2 at `http://localhost:8080`.

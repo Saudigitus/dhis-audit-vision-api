@@ -1,5 +1,5 @@
 services:
-  api:
+  audit-api:
     build:
       context: ../..
     env_file:
@@ -10,6 +10,8 @@ services:
       DATA_BASE_DIR: /app/data
       CONTROL_FILE_PATH: /app/data/control_file.json
       SERVER_DHIS2_URL: "http://dhis2-web:8080"
+    ports:
+      - "127.0.0.1:${AUDIT_API_HOST_PORT:-8005}:8000"
     volumes:
       - audit_data:/app/data
       - audit_logs:/app/logs
@@ -18,7 +20,10 @@ services:
         condition: service_healthy
     restart: unless-stopped
     networks:
-      - dhis2-network
+      dhis2-network:
+      integration:
+        aliases:
+          - audit-api
     deploy:
       resources:
         limits:
@@ -60,7 +65,7 @@ services:
       DB_USERNAME: "${DHIS2_DB_USER}"
       DB_PASSWORD: "${DHIS2_DB_PASSWORD}"
     ports:
-      - "${DHIS2_PORT}:8080"
+      - "${DHIS2_PORT:-8080}:8080"
     volumes:
       - ../../dhis.conf:/opt/dhis2/dhis.conf:ro
       - dhis2_logs:/opt/dhis2/logs
@@ -113,6 +118,9 @@ services:
 networks:
   dhis2-network:
     driver: bridge
+  integration:
+    name: mv-platform-test
+    external: true
 
 volumes:
   audit_data:

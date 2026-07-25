@@ -46,7 +46,7 @@ docker compose up --build -d
 ```
 
 This will start:
-- **Audit Vision API** at `http://localhost:8000` (docs at `http://localhost:8000/docs`)
+- **Audit Vision API** at `http://localhost:8005` (docs at `http://localhost:8005/docs`)
 - **Audit DB** (PostgreSQL)
 - **DHIS2** at `http://localhost:8080` (default credentials: admin/district)
 - **DHIS2 DB** (PostgreSQL with PostGIS)
@@ -66,19 +66,19 @@ route.remote_servers_allowed = https://your-audit-api-url/
 ### 3. Run the migrations
 
 ```sh
-docker compose exec api alembic upgrade head
+docker compose exec audit-api alembic upgrade head
 ```
 
 To create a new migration:
 
 ```sh
-docker compose exec api alembic revision --autogenerate -m "Migration description"
+docker compose exec audit-api alembic revision --autogenerate -m "Migration description"
 ```
 
 ### 4. Create the superuser
 
 ```sh
-docker compose exec api python commands.py seed-superuser
+docker compose exec audit-api python commands.py seed-superuser
 ```
 
 This command creates the configured admin user if it does not exist. It does

@@ -1,5 +1,5 @@
 services:
-  api:
+  audit-api:
     build:
       context: ../..
     env_file:
@@ -11,7 +11,7 @@ services:
       CONTROL_FILE_PATH: /app/data/control_file.json
       SERVER_DHIS2_URL: "${SERVER_DHIS2_URL}"
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${AUDIT_API_HOST_PORT:-8005}:8000"
     volumes:
       - audit_data:/app/data
       - audit_logs:/app/logs
@@ -20,7 +20,10 @@ services:
         condition: service_healthy
     restart: unless-stopped
     networks:
-      - audit-network
+      audit-network:
+      integration:
+        aliases:
+          - audit-api
     deploy:
       resources:
         limits:
@@ -52,6 +55,9 @@ services:
 networks:
   audit-network:
     driver: bridge
+  integration:
+    name: mv-platform-test
+    external: true
 
 volumes:
   audit_data:
